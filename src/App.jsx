@@ -1,134 +1,155 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Search, MapPin, User, Clock, Briefcase, ChevronRight, X, Filter, RefreshCw, Plus, Trash2, Sun, Moon } from 'lucide-react';
 import employeesData from './data.json';
-import { differenceInYears, differenceInMonths, parse, format } from 'date-fns';
+import { differenceInMonths, parse, format } from 'date-fns';
 
-const EmployeeCard = ({ employee, onClick, darkMode }) => {
-    const getTenureInfo = (admissionDate) => {
-        if (!admissionDate) return { text: 'N/A', category: 'Desconhecido', color: 'gray' };
-        try {
-            const date = parse(admissionDate, 'dd/MM/yyyy', new Date());
-            const totalMonths = differenceInMonths(new Date(), date);
-            const years = Math.floor(totalMonths / 12);
-            const months = totalMonths % 12;
+// ── Tenure logic ───────────────────────────────────────────────────────────────
+const getTenureInfo = (admissionDate) => {
+    if (!admissionDate) return { text: 'N/A', category: 'Desconhecido', color: '#6B7280' };
+    try {
+        const date = parse(admissionDate, 'dd/MM/yyyy', new Date());
+        const totalMonths = differenceInMonths(new Date(), date);
+        const years = Math.floor(totalMonths / 12);
+        const months = totalMonths % 12;
+        const text = years === 0 ? `${months}m` : `${years}a ${months}m`;
 
-            let category = '';
-            let color = '';
-            let text = years === 0 ? `${months} m` : `${years}a ${months}m`;
+        if (totalMonths < 3) return { text, category: 'ATÉ 3 MESES', color: '#EAB308' };
+        if (totalMonths < 12) return { text, category: '3 MESES A 1 ANO', color: '#22C55E' };
+        if (totalMonths < 36) return { text, category: '1 A 3 ANOS', color: '#3B82F6' };
+        if (totalMonths < 60) return { text, category: '3 A 5 ANOS', color: '#92400E' };
+        return { text, category: 'ACIMA DE 5 ANOS', color: '#D4AF37' };
+    } catch { return { text: 'N/A', category: 'Erro', color: '#6B7280' }; }
+};
 
-            if (totalMonths < 3) {
-                category = 'ATÉ 3 MESES';
-                color = '#EAB308'; // Yellow-500
-            } else if (totalMonths < 12) {
-                category = '3 MESES A 1 ANO';
-                color = '#22C55E'; // Green-500
-            } else if (totalMonths < 36) {
-                category = '1 A 3 ANOS';
-                color = '#3B82F6'; // Blue-500
-            } else if (totalMonths < 60) {
-                category = '3 A 5 ANOS';
-                color = '#92400E'; // Brown-800
-            } else {
-                category = 'ACIMA DE 5 ANOS';
-                color = '#D4AF37'; // Gold
-            }
-
-            return { text, category, color };
-        } catch (e) {
-            return { text: 'N/A', category: 'Erro', color: 'gray' };
-        }
-    };
-
+// ── EmployeeCard ───────────────────────────────────────────────────────────────
+const EmployeeCard = ({ employee, onClick, index }) => {
     const tenure = getTenureInfo(employee.admissao);
 
     return (
         <div
             onClick={() => onClick(employee)}
-            className={`${darkMode ? 'bg-white/5 border-white/5 shadow-2xl' : 'bg-white border-gray-100 shadow-md'} border rounded-xl overflow-hidden active:scale-95 transition-transform cursor-pointer group`}
+            className="card-lift glass gradient-border rounded-2xl overflow-hidden cursor-pointer animate-fade-in-up"
+            style={{ animationDelay: `${index * 40}ms`, animationFillMode: 'both' }}
         >
-            <div className={`relative aspect-[4/5] ${darkMode ? 'bg-brand-dark/50' : 'bg-gray-50'} flex items-center justify-center overflow-hidden`}>
-                <div className="absolute inset-2 rounded-lg overflow-hidden z-10 border-4" style={{ borderColor: tenure.color }}>
+            {/* Photo */}
+            <div className="relative aspect-[4/5] bg-black/30 flex items-center justify-center overflow-hidden">
+                <div
+                    className="absolute inset-2 rounded-xl overflow-hidden z-10"
+                    style={{
+                        border: `3px solid ${tenure.color}`,
+                        boxShadow: `0 0 20px ${tenure.color}40, inset 0 0 20px ${tenure.color}10`
+                    }}
+                >
                     {employee.foto ? (
                         <img
                             src={employee.foto}
                             alt={employee.nome}
-                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                         />
                     ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                            <User className={`w-12 h-12 ${darkMode ? 'text-brand/20' : 'text-gray-300'}`} />
+                        <div className="w-full h-full flex items-center justify-center bg-white/3">
+                            <User className="w-12 h-12 opacity-10" />
                         </div>
                     )}
                 </div>
 
-                <div className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t ${darkMode ? 'from-brand-dark' : 'from-black/60'} to-transparent p-5 z-20`}>
-                    <p className="text-white font-black text-sm truncate uppercase tracking-tighter">{employee.nome}</p>
-                    <p className={`${darkMode ? 'text-brand' : 'text-blue-200'} text-[10px] font-black uppercase opacity-90`}>{employee.cargo}</p>
+                {/* Gradient overlay */}
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/60 to-transparent p-4 z-20">
+                    <p className="text-white font-black text-xs truncate uppercase tracking-tight">{employee.nome}</p>
+                    <p className="text-xs font-bold uppercase truncate mt-0.5" style={{ color: tenure.color }}>{employee.cargo}</p>
                 </div>
-                <div className={`absolute top-4 right-4 z-30 ${darkMode ? 'bg-brand-dark/80 border-white/10' : 'bg-white/90 border-gray-100'} backdrop-blur-md px-3 py-1.5 rounded-2xl border shadow-lg`} style={{ borderColor: tenure.color }}>
-                    <p className={`text-[10px] ${darkMode ? 'text-brand' : 'text-gray-800'} font-black flex items-center gap-1`}>
-                        <Clock className="w-3 h-3" style={{ color: tenure.color }} />
-                        {tenure.text}
-                    </p>
+
+                {/* Tenure badge */}
+                <div
+                    className="absolute top-3 right-3 z-30 px-2.5 py-1.5 rounded-xl text-[10px] font-black flex items-center gap-1"
+                    style={{
+                        background: `${tenure.color}20`,
+                        border: `1px solid ${tenure.color}50`,
+                        color: tenure.color,
+                        backdropFilter: 'blur(10px)',
+                    }}
+                >
+                    <Clock className="w-3 h-3" />
+                    {tenure.text}
                 </div>
-                {/* Indicador visual circular (bolinha) sugerido pelo usuário */}
-                <div className="absolute top-4 left-4 z-30 w-3 h-3 rounded-full shadow-lg border border-white/20" style={{ backgroundColor: tenure.color }} title={tenure.category}></div>
+
+                {/* Dot indicator */}
+                <div
+                    className="absolute top-3 left-3 z-30 w-2.5 h-2.5 rounded-full"
+                    style={{ backgroundColor: tenure.color, boxShadow: `0 0 8px ${tenure.color}` }}
+                    title={tenure.category}
+                />
             </div>
-            <div className={`p-4 ${darkMode ? 'bg-white/5' : 'bg-gray-50/50'} flex items-center justify-between`}>
-                <div className="flex items-center gap-1.5 text-gray-400">
-                    <MapPin className="w-3.5 h-3.5 text-brand" />
-                    <span className="text-[10px] uppercase font-black tracking-tight truncate max-w-[120px]">{employee.area}</span>
+
+            {/* Footer */}
+            <div className="px-4 py-3 flex items-center justify-between" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                <div className="flex items-center gap-1.5 min-w-0">
+                    <MapPin className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#00b2b2' }} />
+                    <span className="text-[10px] uppercase font-black tracking-tight text-white/50 truncate">{employee.area}</span>
                 </div>
-                <ChevronRight className={`w-4 h-4 ${darkMode ? 'text-brand/50' : 'text-gray-300'}`} />
+                <ChevronRight className="w-4 h-4 text-white/20 flex-shrink-0" />
             </div>
         </div>
     );
 };
 
-const Modal = ({ employee, onClose, onRemove, darkMode }) => {
+// ── Modal ──────────────────────────────────────────────────────────────────────
+const Modal = ({ employee, onClose, onRemove }) => {
     if (!employee) return null;
+    const tenure = getTenureInfo(employee.admissao);
 
     return (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/95 backdrop-blur-md animate-in fade-in duration-200">
-            <div className={`${darkMode ? 'bg-brand-dark border-white/10 shadow-brand/20' : 'bg-white border-gray-100 shadow-2xl'} w-full max-w-lg rounded-t-[3.5rem] sm:rounded-[4rem] border-t sm:border overflow-hidden animate-in slide-in-from-bottom duration-300`}>
-                <div className={`relative h-72 ${darkMode ? 'bg-white/5' : 'bg-gray-100'} flex items-center justify-center`}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-xl animate-fade-in-up">
+            <div
+                className="w-full max-w-lg rounded-t-[2.5rem] sm:rounded-[2rem] overflow-hidden"
+                style={{
+                    background: 'rgba(6, 11, 20, 0.95)',
+                    border: '1px solid rgba(0,178,178,0.15)',
+                    boxShadow: '0 40px 80px rgba(0,0,0,0.8), 0 0 60px rgba(0,178,178,0.1)',
+                    backdropFilter: 'blur(40px)',
+                }}
+            >
+                {/* Photo header */}
+                <div className="relative h-64 bg-black/50 flex items-center justify-center overflow-hidden">
                     {employee.foto ? (
-                        <img src={employee.foto} className="w-full h-full object-cover" />
+                        <img src={employee.foto} alt={employee.nome} className="w-full h-full object-cover" />
                     ) : (
-                        <User className={`w-28 h-28 ${darkMode ? 'text-brand/20' : 'text-gray-300'}`} />
+                        <User className="w-28 h-28 text-white/10" />
                     )}
-                    <button
-                        onClick={onClose}
-                        className="absolute top-6 right-6 bg-black/50 p-3.5 rounded-full hover:bg-black/80 transition-colors shadow-lg"
-                    >
-                        <X className="w-6 h-6 text-white" />
+                    {/* Gradient overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#060b14] via-transparent to-transparent" />
+
+                    <button onClick={onClose} className="absolute top-5 right-5 bg-black/60 backdrop-blur-md p-3 rounded-full hover:bg-black/80 transition-colors border border-white/10 z-10">
+                        <X className="w-5 h-5 text-white" />
                     </button>
-                    <button
-                        onClick={() => onRemove(employee)}
-                        className="absolute top-6 left-6 bg-red-600/20 p-3.5 rounded-full hover:bg-red-600 transition-colors group shadow-lg"
-                    >
-                        <Trash2 className="w-6 h-6 text-red-500 group-hover:text-white" />
+                    <button onClick={() => onRemove(employee)} className="absolute top-5 left-5 bg-red-500/10 backdrop-blur-md p-3 rounded-full hover:bg-red-500/30 transition-colors border border-red-500/20 z-10 group">
+                        <Trash2 className="w-5 h-5 text-red-400 group-hover:text-red-300" />
                     </button>
                 </div>
 
-                <div className="p-10">
-                    <h2 className={`text-4xl font-black ${darkMode ? 'text-white' : 'text-brand-dark'} uppercase tracking-[ -0.05em] mb-2 leading-none whitespace-normal break-words`}>{employee.nome}</h2>
-                    <div className="flex items-center gap-3 mb-10 overflow-x-auto no-scrollbar">
-                        <span className="flex-shrink-0 px-5 py-2 bg-brand text-white text-[11px] font-black rounded-full uppercase shadow-xl shadow-brand/20">{employee.cargo}</span>
-                        <span className={`flex-shrink-0 px-5 py-2 ${darkMode ? 'bg-white/10 text-brand' : 'bg-gray-100 text-brand-gray'} text-[11px] font-black rounded-full uppercase`}>{employee.area}</span>
+                {/* Details */}
+                <div className="p-8 -mt-2">
+                    <h2 className="text-3xl font-black uppercase tracking-tight leading-none mb-2">{employee.nome}</h2>
+                    <div className="flex flex-wrap gap-2 mb-8">
+                        <span className="px-4 py-1.5 rounded-full text-[11px] font-black uppercase text-white pulse-glow" style={{ background: '#00b2b2', boxShadow: '0 4px 20px rgba(0,178,178,0.4)' }}>
+                            {employee.cargo}
+                        </span>
+                        <span className="px-4 py-1.5 glass rounded-full text-[11px] font-black uppercase" style={{ color: '#00b2b2' }}>
+                            {employee.area}
+                        </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-5">
+                    <div className="grid grid-cols-2 gap-3">
                         {[
                             { label: 'Líder Direto', value: employee.lider || 'NÃO INFORMADO', icon: User },
                             { label: 'Admissão', value: employee.admissao, icon: Clock },
                             { label: 'Escala / Turno', value: employee.escala, icon: Briefcase },
-                            { label: 'Coordenação', value: employee.coordenacao, icon: MapPin }
+                            { label: 'Coordenação', value: employee.coordenacao, icon: MapPin },
                         ].map((item, i) => (
-                            <div key={i} className={`${darkMode ? 'bg-white/5 border-white/5' : 'bg-gray-50 border-gray-100'} p-6 rounded-xl border`}>
-                                <p className="text-[9px] text-brand uppercase font-black mb-1.5 tracking-widest opacity-80">{item.label}</p>
-                                <p className={`text-xs ${darkMode ? 'text-gray-300' : 'text-gray-900'} font-black flex items-center gap-2 leading-tight uppercase`}>
-                                    <item.icon className="w-4 h-4 text-brand flex-shrink-0" />
+                            <div key={i} className="glass-strong rounded-xl p-4">
+                                <p className="text-[9px] uppercase font-black tracking-widest mb-1.5 opacity-60" style={{ color: '#00b2b2' }}>{item.label}</p>
+                                <p className="text-xs font-black flex items-center gap-2 leading-tight uppercase text-white/80">
+                                    <item.icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#00b2b2' }} />
                                     {item.value}
                                 </p>
                             </div>
@@ -136,12 +157,16 @@ const Modal = ({ employee, onClose, onRemove, darkMode }) => {
                     </div>
                 </div>
 
-                <div className={`p-10 border-t ${darkMode ? 'border-white/5' : 'border-gray-50'}`}>
+                <div className="px-8 pb-8">
                     <button
                         onClick={onClose}
-                        className="w-full py-6 bg-brand text-white font-black rounded-xl active:scale-95 transition-all shadow-[0_20px_40px_-10px_rgba(0,180,181,0.4)] uppercase tracking-[0.2em] text-[11px]"
+                        className="w-full py-5 rounded-2xl font-black uppercase tracking-[0.15em] text-[11px] text-white transition-all active:scale-95"
+                        style={{
+                            background: 'linear-gradient(135deg, #00b2b2, #007a7a)',
+                            boxShadow: '0 20px 40px rgba(0,178,178,0.35)',
+                        }}
                     >
-                        CONCLUIR VISUALIZAÇÃO
+                        Concluir Visualização
                     </button>
                 </div>
             </div>
@@ -149,7 +174,8 @@ const Modal = ({ employee, onClose, onRemove, darkMode }) => {
     );
 };
 
-const AddFormModal = ({ onClose, onAdd, filterOptions, darkMode }) => {
+// ── AddFormModal ───────────────────────────────────────────────────────────────
+const AddFormModal = ({ onClose, onAdd, filterOptions }) => {
     const [formData, setFormData] = useState({
         nome: '',
         cargo: '',
@@ -157,100 +183,92 @@ const AddFormModal = ({ onClose, onAdd, filterOptions, darkMode }) => {
         area: filterOptions.areas[1] || '',
         escala: filterOptions.shifts[1] || '',
         lider: filterOptions.leaders[1] || '',
-        coordenacao: 'TATIANE SILVA'
+        coordenacao: 'TATIANE SILVA',
     });
 
+    const field = (label, content) => (
+        <div>
+            <label className="text-[10px] font-black uppercase tracking-widest mb-2 block opacity-60" style={{ color: '#00b2b2' }}>{label}</label>
+            {content}
+        </div>
+    );
+
+    const inputCls = "w-full rounded-xl px-4 py-3 text-sm font-bold uppercase text-white transition-all";
+    const inputStyle = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' };
+
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-            <div className={`${darkMode ? 'bg-gray-950 border-gray-800 text-white' : 'bg-white border-gray-200 text-gray-900'} w-full max-w-lg rounded-3xl border overflow-hidden shadow-2xl p-6`}>
-                <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-xl font-black italic uppercase tracking-tighter">Novo Funcionário</h2>
-                    <button onClick={onClose} className={`p-2 ${darkMode ? 'bg-gray-900' : 'bg-gray-100'} rounded-full`}><X className={`w-5 h-5 ${darkMode ? 'text-white' : 'text-gray-900'}`} /></button>
-                </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl">
+            <div
+                className="w-full max-w-lg rounded-3xl overflow-hidden animate-fade-in-up"
+                style={{
+                    background: 'rgba(6,11,20,0.97)',
+                    border: '1px solid rgba(0,178,178,0.2)',
+                    boxShadow: '0 40px 80px rgba(0,0,0,0.8), 0 0 60px rgba(0,178,178,0.1)',
+                }}
+            >
+                <div className="p-8">
+                    <div className="flex justify-between items-center mb-8">
+                        <div>
+                            <h2 className="text-2xl font-black uppercase tracking-tight shimmer-text">Novo Funcionário</h2>
+                            <p className="text-white/30 text-xs mt-1 font-semibold">Preencha os dados abaixo</p>
+                        </div>
+                        <button onClick={onClose} className="glass p-2.5 rounded-full hover:border-red-500/30 transition-colors">
+                            <X className="w-5 h-5 text-white/60" />
+                        </button>
+                    </div>
 
-                <div className="space-y-4">
-                    <div>
-                        <label className="text-[10px] font-black text-gray-500 uppercase mb-1 block">Nome Completo</label>
-                        <input
-                            type="text"
-                            className={`${darkMode ? 'bg-gray-900 border-gray-800 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'} w-full border rounded-xl px-4 py-3 text-sm font-bold uppercase focus:ring-1 focus:ring-brand outline-none`}
-                            placeholder="Nome..."
-                            value={formData.nome}
-                            onChange={e => setFormData({ ...formData, nome: e.target.value.toUpperCase() })}
-                        />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="text-[10px] font-black text-gray-500 uppercase mb-1 block">Cargo</label>
-                            <input
-                                type="text"
-                                className={`${darkMode ? 'bg-gray-900 border-gray-800 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'} w-full border rounded-xl px-4 py-3 text-sm font-bold uppercase focus:ring-1 focus:ring-brand outline-none`}
-                                placeholder="Cargo..."
-                                value={formData.cargo}
-                                onChange={e => setFormData({ ...formData, cargo: e.target.value.toUpperCase() })}
-                            />
+                    <div className="space-y-4 max-h-[60vh] overflow-y-auto no-scrollbar pr-1">
+                        {field('Nome Completo',
+                            <input type="text" className={inputCls} style={inputStyle} placeholder="Nome..."
+                                value={formData.nome} onChange={e => setFormData({ ...formData, nome: e.target.value.toUpperCase() })} />
+                        )}
+                        <div className="grid grid-cols-2 gap-3">
+                            {field('Cargo',
+                                <input type="text" className={inputCls} style={inputStyle} placeholder="Cargo..."
+                                    value={formData.cargo} onChange={e => setFormData({ ...formData, cargo: e.target.value.toUpperCase() })} />
+                            )}
+                            {field('Admissão',
+                                <input type="text" className={inputCls} style={inputStyle} placeholder="DD/MM/AAAA"
+                                    value={formData.admissao} onChange={e => setFormData({ ...formData, admissao: e.target.value })} />
+                            )}
                         </div>
-                        <div>
-                            <label className="text-[10px] font-black text-gray-500 uppercase mb-1 block">Admissão</label>
-                            <input
-                                type="text"
-                                className={`${darkMode ? 'bg-gray-900 border-gray-800 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'} w-full border rounded-xl px-4 py-3 text-sm font-bold uppercase focus:ring-1 focus:ring-brand outline-none`}
-                                placeholder="DD/MM/AAAA"
-                                value={formData.admissao}
-                                onChange={e => setFormData({ ...formData, admissao: e.target.value })}
-                            />
+                        {field('Setor',
+                            <select className={inputCls} style={inputStyle} value={formData.area} onChange={e => setFormData({ ...formData, area: e.target.value })}>
+                                {filterOptions.areas.filter(a => a !== 'TODOS').map(a => <option key={a} value={a} className="bg-gray-950">{a}</option>)}
+                            </select>
+                        )}
+                        <div className="grid grid-cols-2 gap-3">
+                            {field('Turno',
+                                <select className={inputCls} style={inputStyle} value={formData.escala} onChange={e => setFormData({ ...formData, escala: e.target.value })}>
+                                    {filterOptions.shifts.filter(s => s !== 'TODOS').map(s => <option key={s} value={s} className="bg-gray-950">{s}</option>)}
+                                </select>
+                            )}
+                            {field('Líder',
+                                <select className={inputCls} style={inputStyle} value={formData.lider} onChange={e => setFormData({ ...formData, lider: e.target.value })}>
+                                    {filterOptions.leaders.filter(l => l !== 'TODOS').map(l => <option key={l} value={l} className="bg-gray-950">{l}</option>)}
+                                </select>
+                            )}
                         </div>
                     </div>
-                    <div>
-                        <label className="text-[10px] font-black text-gray-500 uppercase mb-1 block">Setor</label>
-                        <select
-                            className={`${darkMode ? 'bg-gray-900 border-gray-800 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'} w-full border rounded-xl px-4 py-3 text-sm font-bold uppercase focus:ring-1 focus:ring-brand outline-none`}
-                            value={formData.area}
-                            onChange={e => setFormData({ ...formData, area: e.target.value })}
+
+                    <div className="flex gap-3 mt-8">
+                        <button onClick={onClose} className="flex-1 py-4 glass rounded-2xl text-xs font-black uppercase text-white/40 hover:text-white/60 transition-colors">Cancelar</button>
+                        <button
+                            onClick={() => onAdd(formData)}
+                            className="flex-[2] py-4 rounded-2xl text-white text-xs font-black uppercase tracking-wider transition-all active:scale-95"
+                            style={{ background: 'linear-gradient(135deg, #00b2b2, #007a7a)', boxShadow: '0 10px 30px rgba(0,178,178,0.4)' }}
                         >
-                            {filterOptions.areas.filter(a => a !== 'TODOS').map(a => <option key={a} value={a}>{a}</option>)}
-                        </select>
+                            Salvar Funcionário
+                        </button>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="text-[10px] font-black text-gray-500 uppercase mb-1 block">Turno</label>
-                            <select
-                                className={`${darkMode ? 'bg-gray-900 border-gray-800 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'} w-full border rounded-xl px-4 py-3 text-[10px] font-bold uppercase focus:ring-1 focus:ring-brand outline-none`}
-                                value={formData.escala}
-                                onChange={e => setFormData({ ...formData, escala: e.target.value })}
-                            >
-                                {filterOptions.shifts.filter(s => s !== 'TODOS').map(s => <option key={s} value={s}>{s}</option>)}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="text-[10px] font-black text-gray-500 uppercase mb-1 block">Líder</label>
-                            <select
-                                className={`${darkMode ? 'bg-gray-900 border-gray-800 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'} w-full border rounded-xl px-4 py-3 text-sm font-bold uppercase focus:ring-1 focus:ring-brand outline-none`}
-                                value={formData.lider}
-                                onChange={e => setFormData({ ...formData, lider: e.target.value })}
-                            >
-                                {filterOptions.leaders.filter(l => l !== 'TODOS').map(l => <option key={l} value={l}>{l}</option>)}
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="mt-8 flex gap-3">
-                    <button onClick={onClose} className={`flex-1 py-4 ${darkMode ? 'bg-gray-900 text-gray-400' : 'bg-gray-100 text-gray-500'} font-bold rounded-2xl uppercase text-xs`}>Cancelar</button>
-                    <button
-                        onClick={() => onAdd(formData)}
-                        className="flex-2 py-4 bg-brand text-white font-bold rounded-2xl uppercase tracking-tighter"
-                    >
-                        Salvar no Excel
-                    </button>
                 </div>
             </div>
         </div>
     );
 };
 
+// ── App ────────────────────────────────────────────────────────────────────────
 function App() {
-    const [darkMode, setDarkMode] = useState(true);
     const [search, setSearch] = useState('');
     const [selectedArea, setSelectedArea] = useState('TODOS');
     const [selectedShift, setSelectedShift] = useState('TODOS');
@@ -260,77 +278,39 @@ function App() {
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-    // Persist theme
-    useEffect(() => {
-        const saved = localStorage.getItem('theme');
-        if (saved) setDarkMode(saved === 'dark');
-    }, []);
-
-    useEffect(() => {
-        localStorage.setItem('theme', darkMode ? 'dark' : 'light');
-    }, [darkMode]);
-
     const handleRefresh = async () => {
         setIsRefreshing(true);
         try {
-            const response = await fetch('/api/process-excel');
-            const result = await response.json();
-            if (result.success) {
-                alert('Sincronizado!');
-                window.location.reload();
-            }
-        } catch (error) {
-            alert('Erro de conexão.');
-        } finally {
-            setIsRefreshing(false);
-        }
+            const res = await fetch('/api/process-excel');
+            const result = await res.json();
+            if (result.success) { alert('Sincronizado!'); window.location.reload(); }
+        } catch { alert('Erro de conexão.'); }
+        finally { setIsRefreshing(false); }
     };
 
     const handleAdd = async (newEmp) => {
         setIsRefreshing(true);
         try {
-            const response = await fetch('/api/add-employee', {
-                method: 'POST',
-                body: JSON.stringify(newEmp)
-            });
-            const result = await response.json();
-            if (result.success) {
-                alert('Salvo no Excel!');
-                window.location.reload();
-            }
-        } catch (error) {
-            alert('Erro ao salvar.');
-        } finally {
-            setIsRefreshing(false);
-            setIsAddModalOpen(false);
-        }
+            const res = await fetch('/api/add-employee', { method: 'POST', body: JSON.stringify(newEmp) });
+            const result = await res.json();
+            if (result.success) { alert('Salvo no Excel!'); window.location.reload(); }
+        } catch { alert('Erro ao salvar.'); }
+        finally { setIsRefreshing(false); setIsAddModalOpen(false); }
     };
 
     const handleRemove = async (emp) => {
         if (!confirm(`REMOVER ${emp.nome}?`)) return;
         setIsRefreshing(true);
         try {
-            const response = await fetch('/api/remove-employee', {
-                method: 'POST',
-                body: JSON.stringify({ nome: emp.nome })
-            });
-            const result = await response.json();
-            if (result.success) {
-                alert('Removido do Excel!');
-                window.location.reload();
-            }
-        } catch (error) {
-            alert('Erro ao remover.');
-        } finally {
-            setIsRefreshing(false);
-            setSelectedEmployee(null);
-        }
+            const res = await fetch('/api/remove-employee', { method: 'POST', body: JSON.stringify({ nome: emp.nome }) });
+            const result = await res.json();
+            if (result.success) { alert('Removido!'); window.location.reload(); }
+        } catch { alert('Erro ao remover.'); }
+        finally { setIsRefreshing(false); setSelectedEmployee(null); }
     };
 
     const filterOptions = useMemo(() => {
-        const areas = new Set();
-        const shifts = new Set();
-        const leaders = new Set();
+        const areas = new Set(), shifts = new Set(), leaders = new Set();
         employeesData.forEach(e => {
             if (e.area) areas.add(e.area);
             if (e.escala) shifts.add(e.escala);
@@ -344,106 +324,110 @@ function App() {
         };
     }, []);
 
-    const getTenureCategory = (admissionDate) => {
-        if (!admissionDate) return 'Desconhecido';
+    const getTenureCategory = (d) => {
+        if (!d) return 'Desconhecido';
         try {
-            const date = parse(admissionDate, 'dd/MM/yyyy', new Date());
-            const totalMonths = differenceInMonths(new Date(), date);
-            if (totalMonths < 3) return 'ATÉ 3 MESES';
-            if (totalMonths < 12) return '3 MESES A 1 ANO';
-            if (totalMonths < 36) return '1 A 3 ANOS';
-            if (totalMonths < 60) return '3 A 5 ANOS';
+            const months = differenceInMonths(new Date(), parse(d, 'dd/MM/yyyy', new Date()));
+            if (months < 3) return 'ATÉ 3 MESES';
+            if (months < 12) return '3 MESES A 1 ANO';
+            if (months < 36) return '1 A 3 ANOS';
+            if (months < 60) return '3 A 5 ANOS';
             return 'ACIMA DE 5 ANOS';
-        } catch (e) {
-            return 'Erro';
-        }
+        } catch { return 'Erro'; }
     };
 
-    const filteredEmployees = useMemo(() => {
-        return employeesData.filter(e => {
-            const matchesSearch = e.nome.toLowerCase().includes(search.toLowerCase()) ||
-                e.cargo.toLowerCase().includes(search.toLowerCase());
-            const matchesArea = selectedArea === 'TODOS' || e.area === selectedArea;
-            const matchesShift = selectedShift === 'TODOS' || e.escala === selectedShift;
-            const matchesLeader = selectedLeader === 'TODOS' || e.lider === selectedLeader;
-            const matchesTenure = selectedTenure === 'TODOS' || getTenureCategory(e.admissao) === selectedTenure;
-            return matchesSearch && matchesArea && matchesShift && matchesLeader && matchesTenure;
-        });
-    }, [search, selectedArea, selectedShift, selectedLeader, selectedTenure]);
+    const filteredEmployees = useMemo(() =>
+        employeesData.filter(e =>
+            (e.nome.toLowerCase().includes(search.toLowerCase()) || e.cargo.toLowerCase().includes(search.toLowerCase())) &&
+            (selectedArea === 'TODOS' || e.area === selectedArea) &&
+            (selectedShift === 'TODOS' || e.escala === selectedShift) &&
+            (selectedLeader === 'TODOS' || e.lider === selectedLeader) &&
+            (selectedTenure === 'TODOS' || getTenureCategory(e.admissao) === selectedTenure)
+        ), [search, selectedArea, selectedShift, selectedLeader, selectedTenure]
+    );
+
+    const selectStyle = {
+        background: 'rgba(255,255,255,0.04)',
+        border: '1px solid rgba(255,255,255,0.08)',
+        backdropFilter: 'blur(10px)',
+        color: '#00b2b2',
+    };
 
     return (
-        <div className={`min-h-screen pb-20 transition-colors duration-700 ${darkMode ? 'bg-brand-dark text-white' : 'bg-[#F9FCFC] text-brand-dark'}`}>
-            <header className={`sticky top-0 z-40 ${darkMode ? 'bg-brand-dark/90 border-white/5' : 'bg-white/90 border-gray-100 shadow-xl shadow-brand/5'} backdrop-blur-2xl border-b px-4 py-10 transition-colors`}>
-                <div className="max-w-7xl mx-auto space-y-8">
+        <div className="min-h-screen pb-20 bg-grid" style={{ background: '#060b14' }}>
+
+            {/* Ambient glow */}
+            <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] rounded-full pointer-events-none -z-0"
+                style={{ background: 'radial-gradient(ellipse, rgba(0,178,178,0.08) 0%, transparent 70%)', top: '-100px' }} />
+
+            {/* ── HEADER ─────────────────────────────────────────────────── */}
+            <header className="sticky top-0 z-40 px-4 py-8 transition-all"
+                style={{ background: 'rgba(6,11,20,0.85)', backdropFilter: 'blur(30px)', borderBottom: '1px solid rgba(0,178,178,0.08)' }}>
+                <div className="max-w-7xl mx-auto space-y-6">
+
+                    {/* Top row */}
                     <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-5">
-                            <div className={`w-14 h-14 rounded-xl flex items-center justify-center shadow-2xl transition-transform hover:rotate-3 ${darkMode ? 'bg-white shadow-brand/50' : 'bg-brand shadow-brand/30'}`}>
-                                <img
-                                    src="/logo.svg"
-                                    alt="Hidrofiltros"
-                                    className="w-10 h-10 object-contain"
-                                />
+                        <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-xl flex items-center justify-center glow-teal-sm"
+                                style={{ background: 'rgba(0,178,178,0.15)', border: '1px solid rgba(0,178,178,0.3)' }}>
+                                <img src="/logo.svg" alt="Hidrofiltros" className="w-8 h-8 object-contain" />
                             </div>
-                            <div className="flex flex-col">
-                                <h1 className={`text-3xl font-black italic tracking-[-0.08em] leading-none ${darkMode ? 'text-white' : 'text-brand-dark'}`}>HIDROFILTROS</h1>
-                                <div className="flex items-center gap-2 mt-2">
-                                    <div className="h-[2px] w-4 bg-brand rounded-full"></div>
-                                    <p className="text-[10px] text-brand font-black uppercase tracking-[0.4em] leading-none opacity-90">I.D. PRODUÇÃO</p>
+                            <div>
+                                <h1 className="text-2xl font-black uppercase tracking-[-0.06em] leading-none shimmer-text">HIDROFILTROS</h1>
+                                <div className="flex items-center gap-2 mt-1">
+                                    <div className="h-px w-4 rounded-full" style={{ background: '#00b2b2' }} />
+                                    <p className="text-[9px] font-black uppercase tracking-[0.4em] opacity-50" style={{ color: '#00b2b2' }}>I.D. PRODUÇÃO</p>
                                 </div>
                             </div>
                         </div>
-                        <div className="flex items-center gap-3">
-                            <button
-                                onClick={() => setDarkMode(!darkMode)}
-                                title="Alternar Tema"
-                                className={`p-4 rounded-xl border transition-all active:scale-90 ${darkMode ? 'bg-white/5 border-white/10 text-brand hover:bg-white/10' : 'bg-gray-50 border-gray-200 text-brand-gray hover:text-brand'}`}
-                            >
-                                {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+
+                        <div className="flex items-center gap-2">
+                            <button onClick={handleRefresh} disabled={isRefreshing} title="Sincronizar Excel"
+                                className="glass p-3.5 rounded-xl transition-all hover:border-teal-500/30 active:scale-90">
+                                <RefreshCw className={`w-4 h-4 text-white/40 ${isRefreshing ? 'animate-spin' : ''}`} />
                             </button>
-                            <button
-                                onClick={handleRefresh}
-                                disabled={isRefreshing}
-                                title="Sincronizar Excel"
-                                className={`p-4 rounded-xl border transition-all active:scale-90 ${darkMode ? 'bg-white/5 border-white/10 text-gray-500 hover:text-brand' : 'bg-gray-50 border-gray-200 text-gray-400 hover:text-brand'}`}
-                            >
-                                <RefreshCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin' : ''}`} />
+                            <button onClick={() => setIsAddModalOpen(true)}
+                                className="flex items-center gap-2 px-5 py-3.5 rounded-2xl text-white text-xs font-black uppercase transition-all active:scale-95 hover:-translate-y-0.5"
+                                style={{ background: 'linear-gradient(135deg, #00b2b2, #007a7a)', boxShadow: '0 10px 30px rgba(0,178,178,0.4)' }}>
+                                <Plus className="w-4 h-4" />
+                                <span className="hidden sm:inline">Novo</span>
                             </button>
-                            <button onClick={() => setIsAddModalOpen(true)} className="flex items-center gap-3 px-6 py-4 rounded-[1.5rem] bg-brand text-white text-xs font-black uppercase shadow-[0_15px_30px_-5px_rgba(0,180,181,0.5)] active:scale-95 transition-all hover:-translate-y-1">
-                                <Plus className="w-5 h-5" />
-                                <span className="hidden sm:inline">NOVO</span>
-                            </button>
-                            <div className={`px-5 py-4 rounded-[1.5rem] border flex items-center justify-center shadow-inner min-w-[65px] ${darkMode ? 'bg-white/5 border-white/10' : 'bg-gray-50 border-gray-200'}`}>
-                                <span className="text-brand text-base font-black tracking-tighter leading-none">{filteredEmployees.length}</span>
+                            <div className="glass px-4 py-3.5 rounded-2xl min-w-[52px] text-center">
+                                <span className="font-black text-sm" style={{ color: '#00b2b2' }}>{filteredEmployees.length}</span>
                             </div>
                         </div>
                     </div>
 
-                    <div className="relative group">
-                        <Search className={`absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 transition-colors ${darkMode ? 'text-brand opacity-40 group-focus-within:opacity-100' : 'text-brand-gray group-focus-within:text-brand'}`} />
+                    {/* Search */}
+                    <div className="relative">
+                        <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 opacity-30" style={{ color: '#00b2b2' }} />
                         <input
                             type="text"
-                            placeholder="PESQUISAR POR NOME OU CARGO..."
-                            className={`w-full border rounded-2xl py-6 pl-16 pr-8 transition-all font-black text-sm uppercase tracking-widest outline-none shadow-sm ${darkMode ? 'bg-white/5 border-white/10 text-white placeholder:text-white/10 focus:bg-white/10 focus:border-brand/50' : 'bg-white border-gray-100 text-brand-dark placeholder:text-gray-200 focus:border-brand/40 focus:shadow-xl focus:shadow-brand/5'}`}
+                            placeholder="Pesquisar por nome ou cargo..."
+                            className="w-full rounded-2xl py-4 pl-14 pr-6 text-sm font-bold uppercase tracking-wider text-white transition-all"
+                            style={{ ...selectStyle, background: 'rgba(255,255,255,0.04)' }}
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={e => setSearch(e.target.value)}
                         />
                     </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
-                        {['Setor', 'Turno', 'Líder', 'Aniversário de Casa'].map((label, idx) => (
-                            <div key={label} className="flex flex-col gap-2">
-                                <label className="text-[9px] font-black text-brand uppercase tracking-[0.5em] ml-4 opacity-70">{label}</label>
+                    {/* Filters */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        {[
+                            { label: 'Setor', opts: filterOptions.areas, val: selectedArea, set: setSelectedArea },
+                            { label: 'Turno', opts: filterOptions.shifts, val: selectedShift, set: setSelectedShift },
+                            { label: 'Líder', opts: filterOptions.leaders, val: selectedLeader, set: setSelectedLeader },
+                            { label: 'Aniversário', opts: filterOptions.tenures, val: selectedTenure, set: setSelectedTenure },
+                        ].map(({ label, opts, val, set }) => (
+                            <div key={label}>
+                                <label className="text-[9px] font-black uppercase tracking-[0.4em] ml-3 mb-1.5 block opacity-40" style={{ color: '#00b2b2' }}>{label}</label>
                                 <select
-                                    className={`border rounded-[1.5rem] px-5 py-4 text-[11px] font-black uppercase outline-none truncate transition-all cursor-pointer ${darkMode ? 'bg-white/5 border-white/10 text-brand hover:border-brand/40 focus:ring-2 focus:ring-brand/30' : 'bg-white border-gray-200 text-brand-gray hover:border-brand/40 focus:ring-4 focus:ring-brand/10'}`}
-                                    value={idx === 0 ? selectedArea : idx === 1 ? selectedShift : idx === 2 ? selectedLeader : selectedTenure}
-                                    onChange={(e) => {
-                                        if (idx === 0) setSelectedArea(e.target.value);
-                                        if (idx === 1) setSelectedShift(e.target.value);
-                                        if (idx === 2) setSelectedLeader(e.target.value);
-                                        if (idx === 3) setSelectedTenure(e.target.value);
-                                    }}
+                                    className="w-full rounded-2xl px-4 py-3 text-[11px] font-black uppercase transition-all cursor-pointer"
+                                    style={selectStyle}
+                                    value={val}
+                                    onChange={e => set(e.target.value)}
                                 >
-                                    {filterOptions[idx === 0 ? 'areas' : idx === 1 ? 'shifts' : idx === 2 ? 'leaders' : 'tenures'].map(opt => <option key={opt} value={opt} className="bg-[#111]">{opt}</option>)}
+                                    {opts.map(o => <option key={o} value={o} className="bg-gray-950 text-white">{o}</option>)}
                                 </select>
                             </div>
                         ))}
@@ -451,36 +435,56 @@ function App() {
                 </div>
             </header>
 
-            <main className="max-w-7xl mx-auto px-4 pt-16">
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8">
-                    {filteredEmployees.map(emp => (
-                        <EmployeeCard key={emp.id} employee={emp} onClick={setSelectedEmployee} darkMode={darkMode} />
-                    ))}
-                </div>
-                {filteredEmployees.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-40 opacity-10">
-                        <div className="relative">
-                            <Filter className="w-24 h-24 text-brand" />
-                            <div className="absolute inset-0 bg-brand/20 blur-3xl rounded-full"></div>
-                        </div>
-                        <p className="mt-8 font-black uppercase tracking-[1em] text-sm">Vazio</p>
+            {/* ── GRID ───────────────────────────────────────────────────── */}
+            <main className="max-w-7xl mx-auto px-4 pt-10 relative z-10">
+                {filteredEmployees.length > 0 ? (
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+                        {filteredEmployees.map((emp, i) => (
+                            <EmployeeCard key={emp.id} employee={emp} onClick={setSelectedEmployee} index={i} />
+                        ))}
+                    </div>
+                ) : (
+                    <div className="flex flex-col items-center justify-center py-40 opacity-20">
+                        <Filter className="w-16 h-16" style={{ color: '#00b2b2' }} />
+                        <p className="mt-6 font-black uppercase tracking-[0.8em] text-sm">Nenhum resultado</p>
                     </div>
                 )}
             </main>
 
-            <Modal employee={selectedEmployee} onClose={() => setSelectedEmployee(null)} onRemove={handleRemove} darkMode={darkMode} />
-            {isAddModalOpen && <AddFormModal onClose={() => setIsAddModalOpen(false)} onAdd={handleAdd} filterOptions={filterOptions} darkMode={darkMode} />}
-
-            <footer className="mt-40 px-8 py-20 border-t border-brand/10 overflow-hidden relative">
-                <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-10 opacity-20">
-                    <div className="flex items-center gap-4">
-                        <div className="w-12 h-[2px] bg-brand"></div>
-                        <span className="text-[11px] font-black tracking-[0.5em] uppercase italic">HIDROFILTROS | I.D. PRODUÇÃO</span>
-                    </div>
-                    <span className="text-[10px] font-black tracking-widest uppercase">QUALIDADE EM FILTRAGEM © 2026</span>
+            {/* ── LEGEND ─────────────────────────────────────────────────── */}
+            <div className="max-w-7xl mx-auto px-4 mt-16 mb-4">
+                <div className="glass rounded-2xl px-6 py-4 flex flex-wrap gap-4">
+                    {[
+                        { label: 'Até 3 meses', color: '#EAB308' },
+                        { label: '3m – 1 ano', color: '#22C55E' },
+                        { label: '1 – 3 anos', color: '#3B82F6' },
+                        { label: '3 – 5 anos', color: '#92400E' },
+                        { label: '+5 anos', color: '#D4AF37' },
+                    ].map(({ label, color }) => (
+                        <div key={label} className="flex items-center gap-2">
+                            <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: color, boxShadow: `0 0 6px ${color}` }} />
+                            <span className="text-[10px] font-black uppercase text-white/40 tracking-wide">{label}</span>
+                        </div>
+                    ))}
                 </div>
-                <div className="absolute right-[-10%] bottom-[-20%] w-[50%] h-[100%] bg-brand/5 blur-[120px] rounded-full"></div>
+            </div>
+
+            {/* ── FOOTER ─────────────────────────────────────────────────── */}
+            <footer className="mt-10 px-8 py-12 relative overflow-hidden" style={{ borderTop: '1px solid rgba(0,178,178,0.06)' }}>
+                <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6 opacity-20">
+                    <div className="flex items-center gap-3">
+                        <div className="w-8 h-px" style={{ background: '#00b2b2' }} />
+                        <span className="text-[10px] font-black tracking-[0.4em] uppercase italic">HIDROFILTROS | I.D. PRODUÇÃO</span>
+                    </div>
+                    <span className="text-[10px] font-black tracking-widest uppercase">Qualidade em Filtragem © 2026</span>
+                </div>
+                <div className="absolute right-[-10%] bottom-[-50%] w-[40%] h-[200%] rounded-full pointer-events-none"
+                    style={{ background: 'radial-gradient(ellipse, rgba(0,178,178,0.04) 0%, transparent 70%)' }} />
             </footer>
+
+            {/* Modals */}
+            <Modal employee={selectedEmployee} onClose={() => setSelectedEmployee(null)} onRemove={handleRemove} />
+            {isAddModalOpen && <AddFormModal onClose={() => setIsAddModalOpen(false)} onAdd={handleAdd} filterOptions={filterOptions} />}
         </div>
     );
 }
